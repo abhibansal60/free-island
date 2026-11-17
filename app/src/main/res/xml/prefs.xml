@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="Setup">
+        <Preference app:key="status" app:title="Island status" app:selectable="false" />
+        <Preference app:key="perm_a11y" app:title="1. Turn on the island" app:summary="Accessibility: Free Island" />
+        <Preference app:key="perm_notif" app:title="2. Allow notification access" app:summary="Needed for notifications, music, timers and calls" />
+        <Preference app:key="perm_bt" app:title="3. Allow Bluetooth device names" app:summary="Optional: show headphones when they connect" />
+        <Preference app:key="perm_battery" app:title="4. Keep running in background" app:summary="Stops Android from killing the island" />
+        <Preference app:key="demo" app:title="Demo every feature" app:summary="Timer, call, download and navigation for 20 seconds. Swipe the island sideways to switch." />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Help">
+        <Preference app:key="help_gone" app:title="The island disappeared" app:summary="Android can switch it off after an update or to save battery" />
+        <Preference app:key="help_bank" app:title="A banking app won't open" app:summary="Some banking apps refuse to run while an accessibility service is on" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Position and size">
+        <SeekBarPreference app:key="height" app:title="Pill height (dp)" app:min="20" android:max="60" app:defaultValue="34" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="side" app:title="Capsule side width (dp)" app:min="30" android:max="160" app:defaultValue="50" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="gap" app:title="Camera gap (dp)" app:summary="Room left around the camera hole" app:min="0" android:max="80" app:defaultValue="28" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="offset_x" app:title="Move left / right (dp, 100 = centre)" app:min="0" android:max="200" app:defaultValue="100" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="offset_y" app:title="Move up / down (dp, 50 = camera)" app:min="0" android:max="150" app:defaultValue="50" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="max_width" app:title="Expanded max width (% of screen)" app:min="50" android:max="100" app:defaultValue="94" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="max_lines" app:title="Expanded max text lines" app:min="1" android:max="12" app:defaultValue="4" app:showSeekBarValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Look">
+        <ListPreference app:key="bg" app:title="Island colour" app:entries="@array/bg_names" app:entryValues="@array/bg_values" app:defaultValue="#FF000000" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat app:key="accent_art" app:title="Colour from album art and app icons" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="visualizer" app:title="Music visualizer" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="show_idle" app:title="Always show the pill" app:summary="Tap it for shortcuts. Off: island appears only when something happens" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="side_bubble" app:title="Side bubble" app:summary="With two things going on, the next one shows in a bubble right of the island. Tap it to switch" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="led" app:title="Unread notification dot (LED)" app:defaultValue="true" />
+        <ListPreference app:key="border" app:title="Island border" app:entries="@array/border_names" app:entryValues="@array/border_values" app:useSimpleSummaryProvider="true" />
+        <Preference app:key="island_help" app:title="Using the island" app:summary="Tap the Pill for Shortcuts. Tap a Capsule to open its Card. Swipe sideways to switch ongoing Lives; swipe up to dismiss." app:selectable="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Behaviour">
+        <ListPreference app:key="popup_style" app:title="New notification shows as" app:entries="@array/style_names" app:entryValues="@array/style_values" app:defaultValue="compact" app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference app:key="popup_secs" app:title="Notification shows for (seconds)" app:min="2" android:max="15" app:defaultValue="5" app:showSeekBarValue="true" />
+        <ListPreference app:key="double_tap" app:title="Double tap" app:entries="@array/action_names" app:entryValues="@array/action_values" app:defaultValue="playpause" app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="long_press" app:title="Long press" app:entries="@array/action_names" app:entryValues="@array/action_values" app:defaultValue="open" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat app:key="haptics" app:title="Vibrate on touch" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="lockscreen" app:title="Show on lock screen" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="hide_landscape" app:title="Hide in landscape (videos, games)" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="hide_fullscreen" app:title="Hide in fullscreen apps" app:summary="When an app hides the status bar, like a video or a game" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="quiet_driving" app:title="Quiet while driving" app:summary="Hide the island while Android Auto or car mode is on" app:defaultValue="true" />
+        <Preference app:key="apps_hide" app:title="Hide the island in these apps" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="What the island shows">
+        <SwitchPreferenceCompat app:key="f_notifs" app:title="Notifications" app:defaultValue="true" />
+        <Preference app:key="apps_block" app:title="Apps that never pop up" app:dependency="f_notifs" />
+        <SwitchPreferenceCompat app:key="f_media" app:title="Music and video" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_paused" app:title="Keep paused music in the island" app:summary="Off: paused music stays 3 minutes, then leaves" app:defaultValue="false" app:dependency="f_media" />
+        <SwitchPreferenceCompat app:key="f_media_lock" app:title="Music on lock screen" app:summary="Android's own media-on-lock-screen setting is hidden from apps" app:defaultValue="true" app:dependency="f_media" />
+        <SwitchPreferenceCompat app:key="f_calls" app:title="Calls (answer, decline, duration)" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_alarms" app:title="Ringing alarms (snooze, stop)" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_timers" app:title="Timers and stopwatch" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_nav" app:title="Maps navigation" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_progress" app:title="Downloads and uploads" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_charging" app:title="Charging and low battery" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_ringer" app:title="Ring / vibrate / silent changes" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_bt" app:title="Bluetooth devices" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="f_flash" app:title="Flashlight on indicator" app:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Shortcuts panel">
+        <Preference app:key="apps_shortcuts" app:title="App shortcuts" app:summary="Tap the island when nothing is playing to open them" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Backup">
+        <Preference app:key="save_settings" app:title="Save settings to a file" app:summary="Keep them for a new phone or a reinstall" />
+        <Preference app:key="load_settings" app:title="Load settings from a file" app:summary="Replaces every setting on this screen" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,53 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string-array name="bg_names">
+        <item>Black</item>
+        <item>Charcoal</item>
+        <item>Midnight blue</item>
+        <item>Deep purple</item>
+        <item>Forest</item>
+        <item>Wallpaper colour</item>
+    </string-array>
+    <!-- Colour codes, not words. -->
+    <string-array name="bg_values" tools:ignore="Typos">
+        <item>#FF000000</item>
+        <item>#FF1C1C1E</item>
+        <item>#FF0B1430</item>
+        <item>#FF24103A</item>
+        <item>#FF0D2418</item>
+        <item>wallpaper</item>
+    </string-array>
+    <string-array name="style_names">
+        <item>Mini capsule</item>
+        <item>Expanded popup</item>
+    </string-array>
+    <string-array name="style_values">
+        <item>compact</item>
+        <item>expanded</item>
+    </string-array>
+    <string-array name="action_names">
+        <item>Nothing</item>
+        <item>Open the app</item>
+        <item>Take screenshot</item>
+        <item>Toggle flashlight</item>
+        <item>Play / pause music</item>
+        <item>Ring / vibrate</item>
+        <item>Open shortcuts</item>
+        <item>@string/open_volume</item>
+    </string-array>
+    <string-array name="action_values">
+        <item>none</item>
+        <item>open</item>
+        <item>screenshot</item>
+        <item>flashlight</item>
+        <item>playpause</item>
+        <item>ringer</item>
+        <item>shortcuts</item>
+        <item>volume</item>
+    </string-array>
+    <string-array name="border_names">
+        <item>Off</item><item>Outline</item><item>Trace (brief arrival animation)</item>
+    </string-array>
+    <string-array name="border_values">
+        <item>off</item><item>outline</item><item>trace</item>
+    </string-array>
+</resources>

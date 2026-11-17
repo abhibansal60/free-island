@@ -1,0 +1,17 @@
+.gradle/
+build/
+local.properties
+*.apk
+.idea/
+keystore.properties
+*.jks
+*.keystore
+*.aab
+docs/play/raw/
+docs/play/clips/
+docs/play/*.mp4
+__pycache__/
+.kotlin/
+
+# Generated local agent checkouts; shared agent configuration remains trackable.
+.claude/worktrees/

@@ -1,0 +1,85 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main, play-store-ready]
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      # Same command agents run locally (see AGENTS.md).
+      - run: gradle --console=plain testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - run: gradle --console=plain -p tools/poster assembleDebug
+      # Build once. The smoke job installs these exact APKs instead of compiling again.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            tools/poster/build/outputs/apk/debug/poster-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: app/build/reports/
+          retention-days: 7
+
+  # tools/smoke.sh on an emulator: every scene grows the island and nothing crashes.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Private-repo runners have about 14 GB of disk; the emulator's data partition needs room.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules "$AGENT_TOOLSDIRECTORY" && df -h /
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          name: smoke-apks
+          path: .
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 10
+        with:
+          # The first failures blamed on API 35 were a full disk (userdata needs 7.4 GB by default); 34 is minSdk.
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 2
+          ram-size: 3072M
+          disk-size: 2048M
+          emulator-boot-timeout: 300
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: tools/smoke.sh --no-build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screens
+          path: /tmp/smoke-shots/
+          retention-days: 7
