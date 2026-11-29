@@ -4,11 +4,9 @@ An island around the camera for Android 14 and later, built on a Pixel 11 Pro XL
 
 ## Source snapshot
 
-This is the public MIT source mirror for Free Island 1.2 (versionCode 4). Development history is kept separately; this repository starts with a clean source snapshot.
+This is the public MIT source snapshot for Free Island 1.3.1 (versionCode 6). Development history is kept separately.
 
-The snapshot includes a behavior-preserving move of gesture handling from `IslandView.kt` to `IslandGestures.kt` and the updated privacy policy. The signed 1.2 bundle was built before that extraction. Unit tests, lint, app builds and emulator smoke checks pass for the extracted code.
-
-Install from [Google Play](https://play.google.com/store/apps/details?id=dev.abhibansal.freeisland). Source snapshots are refreshed for releases; accepted contributions appear in a later snapshot.
+Install from [Google Play](https://play.google.com/store/apps/details?id=dev.abhibansal.freeisland). Source snapshots are refreshed for releases.
 
 ## Start here: paste this to your agent
 
@@ -30,19 +28,19 @@ Set up Free Island (https://github.com/abhibansal60/free-island) for me.
 
 | Area | Features |
 |---|---|
-| Notifications | Mini capsule with icon and title, or expanded popup; messaging notifications use the latest incoming sender's name and supplied avatar, keeping the group name; full text with a max line count you set; action buttons; inline reply; Clear removes it from the shade; unread LED dot; per-app block list; silent notifications and Do Not Disturb are respected |
+| Notifications | Mini capsule with icon and title, or expanded popup; messaging notifications use the latest incoming sender's name and supplied avatar, keeping the group name; full text with a max line count you set; action buttons; inline reply; Clear removes it from the shade; unread LED dot; per-app block list; "Also show ongoing notifications from" the apps you list (a VPN, sync or recorder the island does not otherwise recognise); silent notifications and Do Not Disturb are respected |
 | Music | Album art, colour-matched visualizer, play/pause/next/previous, touchable seek bar, paused music stays 3 minutes (or always, optional), tap idle island to bring back paused music |
 | Calls and alarms | Ringing call opens with Answer / Decline; after answering it shrinks to a live call timer. A ringing alarm opens with Snooze / Stop |
 | Timers | Clock timers and stopwatch count live in the capsule, unless Android already shows them as a status bar chip |
 | Live Updates | Android 16+ promoted notifications (rides, deliveries, flights) stay in Android's own status bar chip; the island never repeats them ([ADR 0007](docs/adr/0007-android-chips-own-their-items.md)) |
 | Navigation | Maps distance in the capsule, full instruction when expanded |
 | Progress | Download and upload percent, spinner when size is unknown |
-| System | Charging and unplugged with battery %, low battery, ring / vibrate / silent changes, Bluetooth connect with headphone battery, flashlight on (tap to turn off) |
-| Shortcuts | Tap the idle island: screenshot, flashlight, vibrate (lit while the phone will not ring), play/pause, Volume (Android's volume panel), Scan QR (opens the PhonePe scanner, when installed) and your chosen apps. Volume is also in the music card and can be assigned to double tap or long press; opening it needs an unlocked phone |
+| System | Charging and unplugged with battery %, low battery, ring / vibrate / silent changes, Bluetooth connect with headphone battery, flashlight on (tap to open its card: a brightness slider on phones that support it, tap the header to turn it off) |
+| Shortcuts | Tap the idle island or the Shortcuts button in the music card for screenshot, flashlight, vibrate (lit while the phone will not ring), play/pause, Volume (Android's volume panel), Scan QR (opens the PhonePe scanner, when installed) and your chosen apps. Volume is also in the music card and can be assigned to double tap or long press; opening it needs an unlocked phone |
 | Backup | Save every setting to a text file and load it on a new phone or after a reinstall (Android backup stays off) |
 | Gestures | Tap expand, double tap and long press each run an action you pick (including Ring / vibrate), swipe sideways to switch between live items, swipe up to dismiss, swipe down to expand. With two things going on, the next one shows in a side bubble right of the capsule; tap it to switch |
-| Look | Height, side width, camera gap, left/right and up/down nudge, expanded max width, island colour (five dark colours, or a dark tone of your wallpaper colour), accent from album art, glow outline, always-visible pill |
-| Where | Lock screen on/off, hide in fullscreen apps and landscape, hide in apps you pick. When Android already shows a status bar chip (answered calls, Live Updates) that item stays off the island and the capsule grows to the right only |
+| Look | Height, side width, camera gap, left/right and up/down nudge, expanded max width, card corner radius, springy or smooth animation, island colour (five dark colours, or a dark tone of your wallpaper colour), accent from album art, glow outline, always-visible pill |
+| Where | Lock screen on/off, hide in fullscreen apps and landscape, hide in apps you pick, hide in common banking, payment and password apps (built-in list, best effort, off until you turn it on). When Android already shows a status bar chip (answered calls, Live Updates) that item stays off the island and the capsule grows to the right only |
 | Privacy | On a locked phone the island follows Android's lock screen settings: private text becomes the app name, secret notifications stay hidden, and only call and alarm buttons work |
 
 ## Setup on the phone

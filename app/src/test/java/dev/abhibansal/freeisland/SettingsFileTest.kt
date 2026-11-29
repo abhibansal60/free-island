@@ -10,6 +10,9 @@ class SettingsFileTest {
         "bg" to "#FF101010",
         "apps_hide" to setOf("com.netflix.mediaclient", "com.google.android.youtube"),
         "apps_block" to emptySet<String>(),
+        "card_radius" to 24,
+        "morph" to "smooth",
+        "hide_sensitive" to false,
     )
 
     @Test fun `settings survive a save and load`() = assertEquals(prefs, readSettings(writeSettings(prefs)))

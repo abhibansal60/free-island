@@ -90,7 +90,7 @@ class Widgets(private val context: Context) {
         }
     )
 
-    /** Quick tiles plus the user's app shortcuts, shown when the idle island is tapped. */
+    /** Quick tiles plus the user's app shortcuts, shown in the Shortcuts panel. */
     fun shortcuts(s: IslandState, tap: (UserIntent) -> Unit): LinearLayout {
         val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val vibrating = context.getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_NORMAL
@@ -101,6 +101,8 @@ class Widgets(private val context: Context) {
             Triple(R.drawable.ic_play, "Music", "music"),
             Triple(R.drawable.ic_volume, context.getString(R.string.volume), "volume").takeUnless { s.locked },
             Triple(R.drawable.ic_scan, "Scan QR", "scan").takeIf { s.canScan },
+            Triple(R.drawable.ic_upi_qr, context.getString(R.string.upi_qr_title), MY_UPI_QR)
+                .takeIf { s.hasUpiQr && !s.locked },
         ).filterNotNull()
         val contentWidth = contentWidth()
         val fontScale = context.resources.configuration.fontScale.coerceAtLeast(1f)

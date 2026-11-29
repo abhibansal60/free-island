@@ -21,7 +21,10 @@ The island grown into a panel with text, art and buttons (`Mode.EXPANDED`).
 _Avoid_: popup window, expanded view
 
 **Shortcuts**:
-The card shown when the user taps the pill: quick tiles (Screenshot, Flashlight, Music, Volume, and Scan QR when PhonePe is installed) and picked apps. Volume opens Android's panel and is hidden while locked.
+The card opened from the pill or the music card: quick tiles (Screenshot, Flashlight, Music, Volume, and Scan QR when PhonePe is installed) and picked apps. Volume opens Android's panel and is hidden while locked.
+
+**My UPI QR**:
+An opt-in shortcut that shows the reusable payment QR the user imported to receive money. It opens a full-size viewer while the phone is unlocked.
 
 **Side bubble**:
 A small round bubble right of the capsule showing the next ongoing Live, the one a left swipe brings. Tap it to switch. It is not shown under a popup, beside an Android status bar chip, or for a Live the lock screen hides.
@@ -41,7 +44,7 @@ One thing happening now (a call, a song, a timer, a new message), built from a n
 _Avoid_: item, entry, notification (a Live may not come from one)
 
 **Kind**:
-What a Live is (CALL, ALARM, NOTIF, EVENT, STATUS, NAV, LIVE, TIMER, MEDIA, PROGRESS). Its priority decides which Live wins the capsule.
+What a Live is (CALL, ALARM, NOTIF, EVENT, STATUS, NAV, LIVE, TIMER, MEDIA, PROGRESS, ONGOING). Its priority decides which Live wins the capsule.
 
 **Popup**:
 A Live that shows for a few seconds and then leaves (NOTIF, EVENT).
@@ -49,6 +52,10 @@ _Avoid_: toast, heads-up (that is Android's own banner)
 
 **Ongoing**:
 A Live that stays until its source ends it: calls, timers, navigation, downloads, Live Updates. The user swipes sideways between ongoing Lives.
+
+**Listed ongoing**:
+An ongoing notification the island has no kind for (a VPN, sync, a recorder), shown only for apps the user lists under "Also show ongoing notifications from" (Kind ONGOING, lowest priority when the capsule picks by itself; swiping can still select it). It follows the Notifications switch, the blocked-app list and the lock screen rules like any notification and never overrides a typed kind.
+_Avoid_: generic ongoing
 
 **Live Update**:
 An ongoing notification requesting Android's Live Update presentation or providing short critical status text (rides, deliveries, flights), tracked as Kind LIVE. If Android promotes it to a status bar chip, the island leaves it to that chip (ADR 0007). Otherwise the capsule shows the source's short status, or progress percentage. Estimates change only when the source updates them. Unpromoted updates follow the notification switch and blocked-app list.

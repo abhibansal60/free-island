@@ -40,10 +40,10 @@ internal fun runUxChecks(base: android.app.Activity) {
                     prefs.edit().putInt("max_width", widthPercent).commit()
                     val shortcuts = List(12) { Shortcut("test.$it", "App $it", ColorDrawable()) }
                     val events = mutableListOf<UserIntent>()
-                    fun checkCard(live: Live?, apps: List<Shortcut> = shortcuts, allowAppEllipsis: Boolean = false) {
+                    fun checkCard(live: Live?, apps: List<Shortcut> = shortcuts, allowAppEllipsis: Boolean = false, upi: Boolean = false) {
                         val view = IslandView(context) { events.add(it) }.apply {
                             layoutParams = FrameLayout.LayoutParams(1, 1)
-                            render(IslandState(Mode.EXPANDED, live, shortcuts = apps, canScan = scan, locked = locked))
+                            render(IslandState(Mode.EXPANDED, live, shortcuts = apps, canScan = scan, locked = locked, hasUpiQr = upi))
                         }
                         base.setContentView(FrameLayout(base).apply {
                             addView(view, FrameLayout.LayoutParams(view.layoutParams.width, view.layoutParams.height))
@@ -55,7 +55,7 @@ internal fun runUxChecks(base: android.app.Activity) {
                         val card = view.getChildAt(1) as ScrollView
                         val content = card.getChildAt(0) as ViewGroup
                         check(card.height <= metrics.heightPixels * 2 / 3) { "card exceeds height limit" }
-                        if (live == null && screenDp == 360 && widthPercent == 94 && fontScale == 1f) {
+                        if (live == null && !upi && screenDp == 360 && widthPercent == 94 && fontScale == 1f) {
                             val appRows = descendants(content).filterIsInstance<LinearLayout>().map { row ->
                                 (0 until row.childCount).count {
                                     val child = row.getChildAt(it)
@@ -108,6 +108,13 @@ internal fun runUxChecks(base: android.app.Activity) {
                                 }
                             }
                         }
+                        val myQr = controls.singleOrNull { it.contentDescription == context.getString(R.string.upi_qr_title) }
+                        check((myQr != null) == (upi && !locked && live == null)) { "My UPI QR visibility" }
+                        myQr?.let {
+                            events.clear()
+                            it.performClick()
+                            check(events.singleOrNull() == UserIntent.Quick(MY_UPI_QR)) { "My UPI QR action" }
+                        }
                         val volume = descendants(content).filterIsInstance<TextView>()
                             .filter { it.text.toString() == context.getString(R.string.volume) }.toList()
                         check(volume.size == if (!locked && (live == null || live.kind == Kind.MEDIA)) 1 else 0) { "volume visibility" }
@@ -116,6 +123,14 @@ internal fun runUxChecks(base: android.app.Activity) {
                             val button = if (label.isClickable) label else label.parent as View
                             val node = button.createAccessibilityNodeInfo()
                             check(node.className.toString() == android.widget.Button::class.java.name && node.isClickable) { "button semantics: ${node.className}, clickable ${node.isClickable}" }
+                        }
+                        val shortcutsButton = controls.filterIsInstance<TextView>()
+                            .singleOrNull { it.text.toString() == context.getString(R.string.shortcuts) }
+                        check((shortcutsButton != null) == (!locked && live?.kind == Kind.MEDIA)) { "Shortcuts visibility" }
+                        shortcutsButton?.let {
+                            events.clear()
+                            it.performClick()
+                            check(events.singleOrNull() == UserIntent.Quick("shortcuts")) { "Shortcuts action" }
                         }
                         if (live == null && (card.canScrollVertically(-1) || card.canScrollVertically(1))) {
                             card.scrollTo(0, 0)
@@ -136,6 +151,7 @@ internal fun runUxChecks(base: android.app.Activity) {
                     checkCard(null, listOf("WhatsApp", "Messages", "Instagram", "PhonePe", "Calculator",
                         "Authenticator", "Google Calendar", "Google Maps", "Samsung Internet", "Signal", "Spotify", "YouTube")
                         .mapIndexed { i, label -> Shortcut("named.$i", label, ColorDrawable()) })
+                    checkCard(null, upi = true)
                     checkCard(null, shortcuts.take(11) + Shortcut("outlier", "ロングアプリケーションタイトルサンプル", ColorDrawable()), allowAppEllipsis = true)
                     checkCard(Live("media", Kind.MEDIA, "test", null, "A song", durationMs = 180_000))
                     val actionIntent = PendingIntent.getBroadcast(context, 1, Intent("test.action").setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)

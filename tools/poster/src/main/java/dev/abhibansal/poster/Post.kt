@@ -28,7 +28,7 @@ class Post : Activity() {
         // `--el delay <ms>`: posts after a UI driver that briefly holds UiAutomation (which unbinds the island) lets go.
         android.os.Handler(mainLooper).postDelayed({
             // "progress_done" replaces "progress", as Chrome and Photos do when a transfer finishes.
-            if (notification == null) nm.cancelAll() else nm.notify(kind.removeSuffix("_done").hashCode(), notification)
+            if (notification == null) nm.cancelAll() else nm.notify(kind.removeSuffix("_done").removeSuffix("_queued").hashCode(), notification)
             // The notification stays up but every button now fails, as when an app cancels or replaces its intents.
             if (kind == "dead_reply") DEAD.forEach { tap(it).cancel() }
             Log.i("POSTER", "posted $kind")
@@ -57,6 +57,7 @@ class Post : Activity() {
                 .setCategory(Notification.CATEGORY_CALL).setFullScreenIntent(fsi, false).setOngoing(true)
                 .setUsesChronometer(true).setWhen(System.currentTimeMillis() - 30_000)
             "progress" -> b.setContentTitle("movie.mp4").setContentText("Downloading").setProgress(100, 42, false).setOngoing(true)
+            "progress_queued" -> b.setContentTitle("movie.mp4").setContentText("Waiting to download")
             "progress_done" -> Notification.Builder(this, LOW).setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("movie.mp4").setContentText("Download complete")
             // Another app's extras under a platform key, holding the wrong types; the island must not crash on it.

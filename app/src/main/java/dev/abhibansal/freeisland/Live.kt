@@ -18,7 +18,9 @@ enum class Kind(val priority: Int, val popup: Boolean = false) {
     NAV(80),
     /** Ongoing Live Update, requested or promoted: rides, deliveries, flights. */
     LIVE(75),
-    TIMER(70), MEDIA(60), PROGRESS(50)
+    TIMER(70), MEDIA(60), PROGRESS(50),
+    /** An ongoing notification from an app the user listed under "Also show ongoing from". */
+    ONGOING(40)
 }
 
 /** How a notification may appear on a locked phone, following Android's lock screen rules. */

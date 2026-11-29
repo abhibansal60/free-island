@@ -1,0 +1,18 @@
+<resources>
+    <string name="upi_qr_title">My UPI QR</string>
+    <string name="upi_qr_preference">Add your receive QR to island shortcuts</string>
+    <string name="upi_qr_setup">Choose the personal receive QR saved from your UPI app. The code stays on this device.</string>
+    <string name="upi_qr_image">UPI receive QR code</string>
+    <string name="upi_qr_close">Close</string>
+    <string name="upi_qr_import">Choose QR image</string>
+    <string name="upi_qr_replace">Replace QR</string>
+    <string name="upi_qr_remove">Remove QR</string>
+    <string name="upi_qr_import_failed">This image doesn’t contain a supported reusable UPI QR. Try the Share or Download QR option in your UPI app.</string>
+    <string name="upi_qr_confirm">Check your UPI details</string>
+    <string name="upi_qr_confirm_message">%1$s\n\nCheck that this UPI ID belongs to you before saving.</string>
+    <string name="upi_qr_save">Save QR</string>
+    <string name="upi_qr_save_failed">Couldn’t save the QR. Try again.</string>
+    <string name="upi_qr_id">UPI ID: %1$s</string>
+    <string name="upi_qr_name">Name on QR: %1$s</string>
+    <string name="upi_qr_remove_failed">Couldn’t remove the QR. Try again.</string>
+</resources>

@@ -96,6 +96,7 @@ class IslandChecks : Instrumentation() {
             check(read(large(Notification.MessagingStyle(user).addMessage("Hi", 1L, Person.Builder().setKey("other").build())))?.icon == null)
             check(read(large(Notification.MessagingStyle(user).addMessage("Hi", 1L, withoutIcon).setGroupConversation(true)))?.icon == null)
             check(read(large(Notification.MessagingStyle(user).addMessage("Hi", 1L, withoutIcon), Icon.createWithContentUri("content://not-read/large")))?.icon == null)
+            runUpiQrCheck(targetContext)
             runDispatchChecks(targetContext)
             runRefusedWindowChecks(this)
             val host = startActivitySync(android.content.Intent(targetContext, UxTestActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -104,7 +105,7 @@ class IslandChecks : Instrumentation() {
             if (uxFailure == null) runBorderChecks(this, host)
             runOnMainSync { host.finish() }
             uxFailure?.let { throw it }
-            finish(Activity.RESULT_OK, Bundle().apply { putString("checks", "passed: dispatch outcome, refused window, sender, avatar, group, self replies, attachment, URI fallback, malformed extras, bounded cards, large text, touch targets, accessibility, reply privacy, side bubble, border drawing and lifecycle") })
+            finish(Activity.RESULT_OK, Bundle().apply { putString("checks", "passed: UPI QR image round trip, dispatch outcome, refused window, sender, avatar, group, self replies, attachment, URI fallback, malformed extras, bounded cards, large text, touch targets, accessibility, reply privacy, side bubble, border drawing and lifecycle") })
         } catch (failure: Throwable) {
             finish(Activity.RESULT_CANCELED, Bundle().apply { putString("error", failure.stackTraceToString()) })
         }

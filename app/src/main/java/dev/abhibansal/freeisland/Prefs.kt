@@ -28,6 +28,9 @@ class Prefs(private val context: Context) {
     }
     val accentArt get() = b("accent_art", true)
     val visualizer get() = b("visualizer", true)
+    val cardRadius get() = i("card_radius", 30).coerceIn(12, 40)
+    val smoothMorph get() = s("morph", "spring") == "smooth"
+    val hideSensitive get() = b("hide_sensitive", false)
     val showIdle get() = b("show_idle", true)
     val led get() = b("led", true)
     val sideBubble get() = b("side_bubble", true)
@@ -60,7 +63,7 @@ class Prefs(private val context: Context) {
 
     fun classifySettings() = ClassifySettings(
         notifs = notifs, calls = calls, timers = timers, nav = nav, progress = progress,
-        alarms = alarms, blocked = apps(APPS_BLOCK),
+        alarms = alarms, blocked = apps(APPS_BLOCK), ongoingApps = apps(APPS_ONGOING),
     )
 
     fun apps(key: String): Set<String> = sp.getStringSet(key, emptySet()) ?: emptySet()
@@ -69,6 +72,7 @@ class Prefs(private val context: Context) {
     companion object {
         const val BG_WALLPAPER = "wallpaper"
         const val APPS_BLOCK = "apps_block"
+        const val APPS_ONGOING = "apps_ongoing"
         const val APPS_HIDE = "apps_hide"
         const val APPS_SHORTCUTS = "apps_shortcuts"
     }

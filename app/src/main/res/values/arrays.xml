@@ -50,4 +50,10 @@
     <string-array name="border_values">
         <item>off</item><item>outline</item><item>trace</item>
     </string-array>
+    <string-array name="morph_names">
+        <item>Springy (overshoots a little)</item><item>Smooth (no overshoot)</item>
+    </string-array>
+    <string-array name="morph_values">
+        <item>spring</item><item>smooth</item>
+    </string-array>
 </resources>

@@ -66,11 +66,17 @@ internal class MediaControls(private val context: Context, private val send: (Us
             }, LinearLayout.LayoutParams(0, px(52), 1f))
         }
         expanded.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(4) })
-        if (!locked) expanded.addView(w.chip(context.getString(R.string.volume), 0x33FFFFFF) {
-            buzz(); send(UserIntent.Quick("volume"))
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = px(8)
-        })
+        if (!locked) {
+            val volume = w.chip(context.getString(R.string.volume), 0x33FFFFFF) {
+                buzz()
+                send(UserIntent.Quick("volume"))
+            }
+            val shortcuts = w.chip(context.getString(R.string.shortcuts), 0x33FFFFFF) {
+                buzz()
+                send(UserIntent.Quick("shortcuts"))
+            }
+            w.chipRows(listOf(volume, shortcuts), expanded)
+        }
         if (live.playing && seekBar != null) startTick(expanded, live)
     }
 

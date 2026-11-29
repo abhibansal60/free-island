@@ -21,6 +21,10 @@ data class IslandState(
     val locked: Boolean = false,
     /** Changes only when a newly posted Live wins an unlocked Capsule. */
     val arrival: Long = 0,
+    val hasUpiQr: Boolean = false,
+    /** Flashlight strength steps and the current step; a slider shows only when [flashMax] is above 1. */
+    val flashMax: Int = 1,
+    val flashLevel: Int = 1,
 )
 
 /** The settings the island's rules read. */
@@ -138,7 +142,7 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
      * unlock, as in Android's shade. The island's own items (flashlight, system events) still open.
      */
     fun allows(intent: UserIntent): Boolean {
-        if (intent is UserIntent.Quick && intent.action == "volume") return !locked
+        if (intent is UserIntent.Quick && (intent.action == "volume" || intent.action == MY_UPI_QR)) return !locked
         val live = when (intent) {
             is UserIntent.Open -> intent.live.takeIf { it.pkg != self }
             is UserIntent.Action -> intent.live
@@ -196,6 +200,12 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
             return
         }
         val shownOnCard = expanded && !shortcutsOpen && current()?.key == live.key
+        // A queued download can become ongoing under its original notification key.
+        if (popup?.key == live.key) {
+            if (shownOnCard) collapse()
+            popup = null
+        }
+        unread.remove(live.key)
         val before = ongoing.put(live.key, live)
         // An item Android shows as a chip is off the island (ADR 0007): it never opens the card, and a card showing
         // it closes. Left open, the card would fall back to the last song.

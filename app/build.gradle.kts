@@ -23,8 +23,8 @@ android {
         minSdk = 34
         targetSdk = 36
         testInstrumentationRunner = "dev.abhibansal.freeisland.IslandChecks"
-        versionCode = 4
-        versionName = "1.2"
+        versionCode = 6
+        versionName = "1.3.1"
     }
     signingConfigs {
         if (keystoreProps != null) create("upload") {
@@ -66,6 +66,7 @@ dependencies {
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.google.android.material:material:1.14.0")
+    implementation("com.google.zxing:core:3.5.4")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16")
 }

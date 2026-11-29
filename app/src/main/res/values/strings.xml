@@ -1,4 +1,5 @@
 <resources>
+    <string name="shortcuts">Shortcuts</string>
     <string name="volume">Volume</string>
     <string name="open_volume">Open volume panel</string>
     <string name="action_failed">That didn\'t go through. Try again.</string>
@@ -9,11 +10,11 @@
     <string name="message_you">You</string>
     <string name="message_unknown_sender">Unknown sender</string>
     <string name="app_name">Free Island</string>
-    <string name="a11y_description">Free Island draws the island pill around your camera. It reads only the foreground app name, to hide the island in apps you choose, and takes a screenshot when you tap its Screenshot shortcut. Free Island does not upload your notification content.</string>
+    <string name="a11y_description">Free Island draws the island pill around your camera. It reads only the foreground app name, to hide the island in apps you choose, and in common banking and password apps if you turn that on, and takes a screenshot when you tap its Screenshot shortcut. Free Island does not upload your notification content.</string>
     <string name="disclose_agree">Agree and continue</string>
     <string name="disclose_decline">No thanks</string>
     <string name="disclose_a11y_title">Free Island uses the Accessibility service</string>
-    <string name="disclose_a11y">Free Island uses Android\'s Accessibility service to draw the island over the status bar, next to the camera.\n\nIt also reads the name of the app on screen, so it can hide the island in apps you choose, and takes a screenshot when you tap the Screenshot shortcut. It does not read what is on screen, what you type, or your passwords.\n\nNothing it reads is stored, collected or shared. Free Island has no internet permission and does not upload your notification content.\n\nOn the next screen, turn on Free Island.</string>
+    <string name="disclose_a11y">Free Island uses Android\'s Accessibility service to draw the island over the status bar, next to the camera.\n\nIt also reads the name of the app on screen, so it can hide the island in apps you choose (and, if you turn it on, in common banking and password apps), and takes a screenshot when you tap the Screenshot shortcut. It does not read what is on screen, what you type, or your passwords.\n\nNothing it reads is stored, collected or shared. Free Island has no internet permission and does not upload your notification content.\n\nOn the next screen, turn on Free Island.</string>
     <string name="disclose_notif_title">Free Island reads your notifications</string>
     <string name="disclose_notif">To show notifications, calls, timers, music, navigation and downloads in the island, Free Island reads the notifications on your phone: app name, title, text, icon and buttons.\n\nThis data stays on your phone. It is used only to draw the island, and it is not saved, collected or shared. Free Island has no internet permission.\n\nOn the next screen, turn on Free Island.</string>
     <string name="help_gone_title">The island disappeared</string>
@@ -25,4 +26,6 @@
     <string name="open_a11y">Open Accessibility settings</string>
     <string name="battery_hint">Choose All apps, find Free Island and pick Don\'t optimise</string>
     <string name="next_live">Next: %1$s</string>
+    <string name="flash_strength">Flashlight brightness</string>
+    <string name="flash_strength_state">%d percent</string>
 </resources>

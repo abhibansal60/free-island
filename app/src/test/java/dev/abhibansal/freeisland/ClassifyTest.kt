@@ -29,6 +29,24 @@ class ClassifyTest {
         assertEquals(Kind.PROGRESS, kind(NotifFacts("files", indeterminate = true, ongoing = true)))
     }
 
+    @Test fun `an unrecognised ongoing notification shows only for an app the user listed`() {
+        val vpn = NotifFacts("vpn", ongoing = true)
+        assertNull(kind(vpn))
+        assertEquals(Kind.ONGOING, kind(vpn, on.copy(ongoingApps = setOf("vpn"))))
+        assertNull(kind(vpn, on.copy(ongoingApps = setOf("vpn"), blocked = setOf("vpn"))))
+        assertNull(kind(vpn, on.copy(ongoingApps = setOf("vpn"), notifs = false)))
+        assertNull(kind(NotifFacts("vpn", ongoing = true, liveRequest = true), on.copy(ongoingApps = setOf("vpn"), notifs = false)))
+    }
+
+    @Test fun `a listed app keeps its typed kinds, and Live Updates and music stay as they were`() {
+        val listed = on.copy(ongoingApps = setOf("app"))
+        assertEquals(Kind.CALL, kind(NotifFacts("app", callPerson = true, ongoing = true), listed))
+        assertEquals(Kind.PROGRESS, kind(NotifFacts("app", progressMax = 100, ongoing = true), listed))
+        assertEquals(Kind.LIVE, kind(NotifFacts("app", promoted = true, ongoing = true), listed))
+        assertNull(kind(NotifFacts("app", media = true, ongoing = true), listed))
+        assertEquals(Kind.NOTIF, kind(NotifFacts("app"), listed))
+    }
+
     @Test fun `a call that is not ongoing is a normal notification`() {
         // A missed call or a chat tagged as a call must not open as ringing, or skip lock screen redaction.
         assertEquals(Kind.NOTIF, kind(NotifFacts("voip", category = Notification.CATEGORY_CALL)))

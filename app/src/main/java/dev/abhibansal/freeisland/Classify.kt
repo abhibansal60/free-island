@@ -28,6 +28,8 @@ data class ClassifySettings(
     val progress: Boolean = true,
     val alarms: Boolean = true,
     val blocked: Set<String> = emptySet(),
+    /** Apps whose other ongoing notifications (VPN, sync, a recorder) the user wants in the island. */
+    val ongoingApps: Set<String> = emptySet(),
 )
 
 /** Which island item a notification becomes, or null to ignore it. */
@@ -42,6 +44,7 @@ fun kindOf(f: NotifFacts, s: ClassifySettings): Kind? = when {
     f.promoted && f.ongoing -> Kind.LIVE
     f.liveRequest && f.ongoing && s.notifs && f.pkg !in s.blocked -> Kind.LIVE
     (f.progressMax > 0 || f.indeterminate) && f.ongoing -> Kind.PROGRESS.takeIf { s.progress }
+    f.ongoing && s.notifs && f.pkg in s.ongoingApps && f.pkg !in s.blocked -> Kind.ONGOING
     f.ongoing -> null
     else -> Kind.NOTIF.takeIf { s.notifs && f.pkg !in s.blocked }
 }

@@ -29,4 +29,35 @@ class IslandUpdateTest {
         island.on(Event.Posted(live("timer", Kind.TIMER)))
         assertEquals("nav", shown())
     }
+
+    @Test fun `a ringing call that ends closes its card instead of opening shortcuts`() {
+        island.on(Event.Posted(live("call", Kind.CALL)))
+        assertEquals(Mode.EXPANDED, island.state().mode)
+        island.on(Event.Removed("call"))
+        assertEquals(Mode.IDLE, island.state().mode)
+    }
+
+    @Test fun `an alarm stopped elsewhere closes its card back to the running timer`() {
+        island.on(Event.Posted(live("timer", Kind.TIMER)))
+        island.on(Event.Posted(live("alarm", Kind.ALARM)))
+        island.on(Event.Removed("alarm"))
+        assertEquals(Mode.COMPACT, island.state().mode)
+        assertEquals("timer", shown())
+    }
+
+    @Test fun `a notification that becomes a download shows the download, not the old popup`() {
+        island.on(Event.Posted(live("dl", Kind.NOTIF)))
+        island.on(Event.Posted(live("dl", Kind.PROGRESS)))
+        assertEquals(Kind.PROGRESS, island.state().live?.kind)
+        assertNull(island.state().unreadColor)
+    }
+
+    @Test fun `an open popup card that becomes a download closes instead of jumping to another item`() {
+        val island = Island(settings = { IslandSettings(popupExpanded = true) }, now = { clock }, self = "island")
+        island.on(Event.Posted(live("timer", Kind.TIMER)))
+        island.on(Event.Posted(live("dl", Kind.NOTIF)))
+        assertEquals(Mode.EXPANDED, island.state().mode)
+        island.on(Event.Posted(live("dl", Kind.PROGRESS)))
+        assertEquals(Mode.COMPACT, island.state().mode)
+    }
 }

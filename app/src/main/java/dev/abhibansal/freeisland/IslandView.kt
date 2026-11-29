@@ -55,13 +55,12 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
     private var shortcutsAction = -1
     private var state = IslandState(Mode.HIDDEN, null)
     private var prefs = Prefs(context)
-    /** Key of the item whose reply box is open. */
     private var replyingKey: String? = null
     private var replyRow: LinearLayout? = null
     private var replyInput: EditText? = null
-    /** The "didn't go through" line on the open card, if any. */
     private var failure: TextView? = null
     private val mediaControls = MediaControls(context, send, ::buzz)
+    private val flashSlider = FlashSlider(context, send)
     /** Width of the camera hole plus margin, in px. */
     var cameraGap = 0
     /** Width the pill is animating to, so the window can keep it on screen. */
@@ -97,11 +96,15 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
     }
 
     // region gestures
-    private val gestures = IslandGestures(this, card, { state.mode }, { mediaControls.seeking }, ::buzz, send)
+    private val gestures = IslandGestures(this, card, { state.mode }, { sliderGesture || mediaControls.seeking || flashSlider.dragging }, ::buzz, send)
+
+    /** A finger started on a slider. A redraw can remove the slider mid-drag; the rest of that touch still is not a swipe. */
+    private var sliderGesture = false
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) sliderGesture = false
         gestures.onTouchEvent(ev)
-        return super.dispatchTouchEvent(ev)
+        return super.dispatchTouchEvent(ev).also { if (mediaControls.seeking || flashSlider.dragging) sliderGesture = true }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -135,7 +138,7 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
         failure = null
         val prev = state
         state = next
-        mediaControls.clear()
+        mediaControls.clear(); flashSlider.clear()
         val accent = accentOf(next.live)
         bg.setColor(prefs.bg)
 
@@ -176,7 +179,7 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
                     MeasureSpec.makeMeasureSpec(ew, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels * 2 / 3, MeasureSpec.AT_MOST),
                 )
-                Triple(ew, maxOf(card.measuredHeight, h * 2), px(30).toFloat())
+                Triple(ew, maxOf(card.measuredHeight, h * 2), px(prefs.cardRadius).toFloat())
             }
         }
         visibility = if (next.mode == Mode.HIDDEN) INVISIBLE else VISIBLE
@@ -198,7 +201,7 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
         nextAction = -1; collapseAction = -1; shortcutsAction = -1
         if (next.count > 1) nextAction = ViewCompat.addAccessibilityAction(this, "Next Live") { _, _ -> send(UserIntent.Swipe(-1, 0)); true }
         if (next.mode == Mode.EXPANDED) collapseAction = ViewCompat.addAccessibilityAction(this, "Collapse") { _, _ -> send(UserIntent.Swipe(0, -1)); true }
-        if (!next.locked && next.mode != Mode.HIDDEN) shortcutsAction = ViewCompat.addAccessibilityAction(this, "Shortcuts") { _, _ -> send(UserIntent.Quick("shortcuts")); true }
+        if (!next.locked && next.mode != Mode.HIDDEN) shortcutsAction = ViewCompat.addAccessibilityAction(this, context.getString(R.string.shortcuts)) { _, _ -> send(UserIntent.Quick("shortcuts")); true }
     }
 
     fun cancelDecoration() = decoration.cancel()
@@ -223,8 +226,8 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
         if (w0 == w && h0 == h) { setSize(w, h, radius); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = if (bounce) 420 else 260
-            // Springy ease that overshoots a little, like the iPhone island.
-            interpolator = PathInterpolator(0.34f, 1.36f, 0.64f, 1f)
+            // Springy ease that overshoots a little, like the iPhone island; "smooth" settles without overshoot.
+            interpolator = if (prefs.smoothMorph) PathInterpolator(0.2f, 0f, 0f, 1f) else PathInterpolator(0.34f, 1.36f, 0.64f, 1f)
             addUpdateListener {
                 val f = it.animatedValue as Float
                 setSize(
@@ -280,6 +283,7 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
             live.badge != null && live.kind != Kind.NAV -> header.addView(w.label(live.badge, accent, 16f))
         }
         content.addView(header)
+        if (live.key == "flash" && live.pkg == context.packageName && s.flashMax > 1) flashSlider.build(content, s.flashLevel, s.flashMax, accent)
 
         if (!redacted && live.kind == Kind.MEDIA) mediaControls.build(content, live, accent, s.locked)
         if (!redacted && (live.kind == Kind.PROGRESS || live.kind == Kind.LIVE && live.progressMax > 0)) {
@@ -363,18 +367,17 @@ class IslandView(context: Context, private val send: (UserIntent) -> Unit) : Fra
         fitCard()
     }
 
-    /** Re-measures the open card after a row was added to it. */
     private fun fitCard() {
         card.measure(MeasureSpec.makeMeasureSpec(layoutParams.width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels * 2 / 3, MeasureSpec.AT_MOST))
-        animateTo(layoutParams.width, card.measuredHeight, px(30).toFloat(), false)
+        animateTo(layoutParams.width, card.measuredHeight, px(prefs.cardRadius).toFloat(), false)
     }
 
     // endregion
 
     // region helpers
     override fun onDetachedFromWindow() {
-        mediaControls.clear(); anim?.cancel(); decoration.detached()
+        mediaControls.clear(); flashSlider.clear(); anim?.cancel(); decoration.detached()
         super.onDetachedFromWindow()
     }
 

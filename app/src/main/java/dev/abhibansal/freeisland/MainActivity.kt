@@ -67,10 +67,14 @@ class MainActivity : AppCompatActivity() {
             click("perm_battery") { askBattery() }
             click("save_settings") { saveFile.launch("free-island-settings.txt") }
             click("load_settings") { loadFile.launch(arrayOf("text/plain", "application/octet-stream")) }
+            click(MY_UPI_QR) {
+                startActivity(Intent(requireContext(), UpiQrActivity::class.java))
+            }
             click("demo") { IslandService.instance?.demo() ?: noIsland() }
             listOf(
                 Prefs.APPS_HIDE to "Hide the island in",
                 Prefs.APPS_BLOCK to "Never pop up for",
+                Prefs.APPS_ONGOING to "Also show ongoing from",
                 Prefs.APPS_SHORTCUTS to "Shortcuts",
             ).forEach { (key, title) ->
                 click(key) {
@@ -94,7 +98,7 @@ class MainActivity : AppCompatActivity() {
             status("perm_bt", ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
             status("perm_battery", ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName))
             val prefs = Prefs(ctx)
-            listOf(Prefs.APPS_HIDE, Prefs.APPS_BLOCK, Prefs.APPS_SHORTCUTS).forEach { key ->
+            listOf(Prefs.APPS_HIDE, Prefs.APPS_BLOCK, Prefs.APPS_ONGOING, Prefs.APPS_SHORTCUTS).forEach { key ->
                 findPreference<Preference>(key)?.summary = "${prefs.apps(key).size} apps chosen"
             }
         }

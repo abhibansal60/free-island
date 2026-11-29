@@ -356,6 +356,24 @@ class IslandTest {
         assertNull(next())
     }
 
+    @Test fun `an ongoing item from a listed app yields the capsule to typed kinds`() {
+        island.on(Event.Posted(live("vpn", Kind.ONGOING)))
+        assertEquals("vpn", shown())
+        island.on(Event.Posted(live("dl", Kind.PROGRESS)))
+        assertEquals("dl", shown())
+        island.on(Event.Posted(live("timer", Kind.TIMER)))
+        assertEquals("timer", shown())
+        island.on(Event.Removed("timer")); island.on(Event.Removed("dl"))
+        assertEquals("vpn", shown())
+    }
+
+    @Test fun `a listed ongoing item is one swipe away from a typed one`() {
+        island.on(Event.Posted(live("vpn", Kind.ONGOING)))
+        island.on(Event.Posted(live("dl", Kind.PROGRESS)))
+        island.on(Event.Swipe(-1, 0))
+        assertEquals("vpn", shown())
+    }
+
     @Test fun `with three ongoing Lives the bubble is always the next one in swipe order`() {
         listOf("nav" to Kind.NAV, "timer" to Kind.TIMER, "dl" to Kind.PROGRESS).forEach { (k, kind) -> island.on(Event.Posted(live(k, kind))) }
         repeat(3) {

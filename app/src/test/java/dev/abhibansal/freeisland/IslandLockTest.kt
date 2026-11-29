@@ -55,6 +55,15 @@ class IslandLockTest {
         assertFalse(island.state().locked)
     }
 
+    @Test fun `my UPI QR needs an unlocked phone`() {
+        val showQr = UserIntent.Quick(MY_UPI_QR)
+        assertTrue(island.allows(showQr))
+        island.on(Event.Locked(true))
+        assertFalse(island.allows(showQr))
+        island.on(Event.Locked(false))
+        assertTrue(island.allows(showQr))
+    }
+
     @Test fun `a private message redacts the sender conversation and avatar together`() {
         val avatar = android.graphics.drawable.ColorDrawable()
         val appIcon = android.graphics.drawable.ColorDrawable()

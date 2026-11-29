@@ -18,6 +18,8 @@ sealed interface UserIntent {
     data class Media(val cmd: String) : UserIntent
     data class Seek(val ms: Long) : UserIntent
     data class Launch(val pkg: String) : UserIntent
+    /** Flashlight strength, 1 up to the phone's maximum. */
+    data class FlashLevel(val level: Int) : UserIntent
     /** A quick tile or gesture action: screenshot, flashlight, ringer, music, playpause, volume, scan, open, shortcuts. */
     data class Quick(val action: String) : UserIntent
 }

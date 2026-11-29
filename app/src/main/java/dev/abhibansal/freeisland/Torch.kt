@@ -15,9 +15,21 @@ class Torch(context: Context, handler: Handler, private val onChange: () -> Unit
     var on = false
         private set
 
+    /** Strength steps the flash supports; 1 means on/off only, so there is no slider. */
+    val maxLevel = runCatching {
+        id?.let { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) }
+    }.getOrNull() ?: 1
+
+    fun level() = id?.let { runCatching { cm.getTorchStrengthLevel(it) }.getOrNull() } ?: maxLevel
+
+    fun setLevel(level: Int) {
+        id?.let { runCatching { cm.turnOnTorchWithStrengthLevel(it, level.coerceIn(1, maxLevel)) } }
+    }
+
     private val callback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-            if (cameraId != id) return
+            // Dragging the strength slider repeats "on"; redrawing then would rebuild the card under the finger.
+            if (cameraId != id || enabled == on) return
             on = enabled
             onChange()
         }

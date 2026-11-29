@@ -13,7 +13,6 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.PixelFormat
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -40,7 +39,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
     private var camX = 0
 
     private lateinit var island: Island
-    private var hiddenForApp = false
+    private val appHider by lazy { AppHider({ prefs.apps(Prefs.APPS_HIDE) }, { prefs.hideSensitive }, packageName, ::imePackages) }
     private lateinit var fullscreen: FullscreenWatch
     /**
      * Read live, not cached: a stale value would show private content on the lock screen. Screen-off counts as
@@ -48,6 +47,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
      */
     private val locked get() = screenOff || getSystemService(KeyguardManager::class.java).isKeyguardLocked
     private var screenOff = false
+    private var hasUpiQr = false
     /** Android 15+ hides notifications from screen shares and recordings; the island must too. */
     private var recorded = false
     private var screenshotting = false
@@ -63,6 +63,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
     override fun onServiceConnected() {
         instance = this
         prefs = Prefs(this)
+        hasUpiQr = UpiQrStore(this).load() != null
         wm = getSystemService(WindowManager::class.java)
         fullscreen = FullscreenWatch(wm, handler, ::render)
         island = Island(settings = { prefs.islandSettings() }, now = SystemClock::uptimeMillis, self = packageName)
@@ -93,7 +94,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         // dead and addView throws. Crashing here would take the listener down too, so stop and let Android rebind.
         if (runCatching { wm.addView(root, lp) }.isFailure) { instance = null; windowFailed = true; ReadinessWatch.changed(); return }
         events = SystemEvents(this, prefs, ::post).also { it.register() }
-        media = MediaWatcher(this, handler, prefs, ::accentFor, ::on)
+        media = MediaWatcher(this, handler, prefs, accents::of, ::on)
         registerScreenReceiver()
         watchRecording()
         torch = Torch(this, handler, ::updateFlash)
@@ -133,11 +134,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         fullscreen.afterAppSwitch()
         val pkg = event.packageName?.toString() ?: return
-        // The shade, keyboards and the island itself are not "the app you are in".
-        val hide = pkg in prefs.apps(Prefs.APPS_HIDE)
-        // Asking for the keyboards is a binder call, so only when the state would flip.
-        if (hide == hiddenForApp || pkg == packageName || pkg == "com.android.systemui" || pkg in imePackages()) return
-        hiddenForApp = hide; render()
+        if (appHider.windowOpened(pkg)) render()
     }
 
     private fun imePackages() = getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
@@ -150,9 +147,10 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
     }
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
-        if (key == "f_media" || key == "f_paused") media.update()
-        if (key == "f_flash") updateFlash()
-        if (key == "f_notifs" || key == Prefs.APPS_BLOCK) IslandListener.instance?.resync()
+        if (key == null || key == "f_media" || key == "f_paused") media.update()
+        if (key == null || key == "f_flash") updateFlash()
+        if (key == null || key == "f_notifs" || key == Prefs.APPS_BLOCK || key == Prefs.APPS_ONGOING) IslandListener.instance?.resync()
+        if (key == null || key == Prefs.APPS_HIDE || key == "hide_sensitive") appHider.prefsChanged()
         view.cancelDecoration()
         position(); render()
     }
@@ -179,7 +177,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
     // endregion
 
     // region state
-    fun post(live: Live) = handler.post { on(Event.Posted(live.copy(accent = live.accent ?: accentFor(live)))) }
+    fun post(live: Live) = handler.post { on(Event.Posted(live.copy(accent = live.accent ?: accents.of(live)))) }
 
     fun remove(key: String) = handler.post { on(Event.Removed(key)) }
 
@@ -200,7 +198,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         val locked = locked
         island.on(Event.Locked(locked))
         island.on(Event.Blocked(blocked(BlockFacts(
-            screenshotting = screenshotting, recorded = recorded, hiddenForApp = hiddenForApp,
+            screenshotting = screenshotting, recorded = recorded, hiddenForApp = appHider.hidden,
             landscape = landscape, hideLandscape = prefs.hideLandscape,
             fullscreen = fullscreen.on, hideFullscreen = prefs.hideFullscreen,
             locked = locked, showOnLockscreen = prefs.lockscreen,
@@ -212,7 +210,10 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         view.render(state.copy(
             shortcuts = if (mode == Mode.EXPANDED && state.live == null) loadShortcuts(prefs.apps(Prefs.APPS_SHORTCUTS)) else emptyList(),
             flashOn = torch.on,
-            canScan = mode == Mode.EXPANDED && state.live == null && scanIntent().resolveActivity(packageManager) != null,
+            flashMax = torch.maxLevel,
+            flashLevel = if (mode == Mode.EXPANDED && state.live?.key == "flash" && torch.maxLevel > 1) torch.level() else 1,
+            hasUpiQr = hasUpiQr,
+            canScan = mode == Mode.EXPANDED && state.live == null && phonePeScanIntent().resolveActivity(packageManager) != null,
         ))
         handler.removeCallbacks(tick)
         island.wakeAt()?.let { handler.postAtTime(tick, it) }
@@ -233,7 +234,11 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         if (flags != lp.flags || x != lp.x) { lp.flags = flags; lp.x = x; wm.updateViewLayout(root, lp) }
     }
 
-    private fun accentFor(live: Live): Int? = accents.of(live)
+    internal fun refreshUpiQr(available: Boolean) {
+        hasUpiQr = available
+        render()
+    }
+
     // endregion
 
     // region user intents
@@ -257,6 +262,7 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
             is UserIntent.Reply -> reply(intent)
             is UserIntent.Media -> media.command(intent.cmd)
             is UserIntent.Seek -> media.controller?.transportControls?.seekTo(intent.ms)
+            is UserIntent.FlashLevel -> torch.setLevel(intent.level)
             is UserIntent.Launch -> if (launch(this, intent.pkg)) on(Event.Collapse) else failed()
             is UserIntent.Quick -> quick(intent.action)
         }
@@ -296,10 +302,6 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         return island.allows(intent)
     }
 
-    /** PhonePe's own "Scan any QR" shortcut opens this link; it asks for PhonePe's app lock first. */
-    private fun scanIntent() = Intent(Intent.ACTION_VIEW, Uri.parse("phonepe://native?id=scanQR"))
-        .setPackage("com.phonepe.app").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
     /** Runs a tile or gesture action; the same names are used by the double-tap and long-press settings. */
     private fun quick(action: String) {
         when (action) {
@@ -323,7 +325,11 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
             "music" -> if (island.lastMedia != null) on(Event.Music) else media.command("playpause")
             "open" -> island.state().live?.let { open(it) } ?: on(Event.Shortcuts)
             "shortcuts" -> on(Event.Shortcuts)
-            "scan" -> { runCatching { startActivity(scanIntent()) }; on(Event.Collapse) }
+            MY_UPI_QR -> if (hasUpiQr && allowed(UserIntent.Quick(MY_UPI_QR))) {
+                if (openUpiQrViewer()) on(Event.Collapse)
+                else failed()
+            }
+            "scan" -> { runCatching { startActivity(phonePeScanIntent()) }; on(Event.Collapse) }
         }
     }
 
@@ -388,8 +394,6 @@ class IslandService : AccessibilityService(), SharedPreferences.OnSharedPreferen
         var instance: IslandService? = null
         /** Android refused the window of the service now connected. */
         var windowFailed = false
-        private const val ACTION_BT_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
-        private const val EXTRA_BT_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
     }
 }
 

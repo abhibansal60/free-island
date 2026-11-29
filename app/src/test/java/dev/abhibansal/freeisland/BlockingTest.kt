@@ -19,6 +19,16 @@ class BlockingTest {
         assertFalse(blocked(clear.copy(fullscreen = true, hideFullscreen = false)))
     }
 
+    @Test fun `banking and password apps hide the island only while that switch is on`() {
+        assertTrue(hiddenIn("com.x8bit.bitwarden", emptySet(), sensitive = true))
+        assertFalse(hiddenIn("com.x8bit.bitwarden", emptySet(), sensitive = false))
+        assertFalse(hiddenIn("com.example.notes", emptySet(), sensitive = true))
+    }
+
+    @Test fun `an app the user picked hides the island whatever the switch says`() {
+        assertTrue(hiddenIn("com.example.notes", setOf("com.example.notes"), sensitive = false))
+    }
+
     @Test fun `screen capture, hidden apps, landscape and the lock screen still hide it`() {
         assertTrue(blocked(clear.copy(screenshotting = true)))
         assertTrue(blocked(clear.copy(recorded = true)))
