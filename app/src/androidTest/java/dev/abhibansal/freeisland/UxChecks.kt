@@ -1,6 +1,7 @@
 package dev.abhibansal.freeisland
 
 import android.app.Notification
+import android.app.Instrumentation
 import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
@@ -20,11 +21,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /** Measure real, height-bounded cards. No accessibility automation service replaces the app's service. */
-internal fun runUxChecks(base: android.app.Activity) {
+internal fun runUxChecks(instrumentation: Instrumentation, base: android.app.Activity) {
     val prefs = base.getSharedPreferences("ux-checks", Context.MODE_PRIVATE)
     val savedWidth = prefs.all["max_width"] as? Int
     try {
-        for (fontScale in listOf(1f, 1.8f, 2f)) for (screenDp in listOf(320, 360)) {
+        // Let Android handle window focus and input between groups of layout checks.
+        for (fontScale in listOf(1f, 1.8f, 2f)) for (screenDp in listOf(320, 360)) instrumentation.checkOnMain {
             val config = Configuration(base.resources.configuration).apply { this.fontScale = fontScale }
             val context = object : ContextThemeWrapper(base.createConfigurationContext(config), R.style.Theme_FreeIsland) {
                 override fun getSharedPreferences(name: String, mode: Int) = prefs
@@ -37,7 +39,7 @@ internal fun runUxChecks(base: android.app.Activity) {
                 metrics.heightPixels = (640 * metrics.density).toInt()
                 val minTarget = (48 * metrics.density).toInt()
                 for (widthPercent in listOf(50, 94)) for (locked in listOf(false, true)) for (scan in listOf(false, true)) {
-                    prefs.edit().putInt("max_width", widthPercent).commit()
+                    prefs.edit().putInt("max_width", widthPercent).apply()
                     val shortcuts = List(12) { Shortcut("test.$it", "App $it", ColorDrawable()) }
                     val events = mutableListOf<UserIntent>()
                     fun checkCard(live: Live?, apps: List<Shortcut> = shortcuts, allowAppEllipsis: Boolean = false, upi: Boolean = false) {
@@ -158,7 +160,7 @@ internal fun runUxChecks(base: android.app.Activity) {
                     val actions = listOf("Mark read", "Unsubscribe").map { Notification.Action.Builder(null, it, actionIntent).build() }
                     checkCard(Live("actions", Kind.NOTIF, "test", null, "A message", actions = actions, sbnKey = "test"))
                 }
-                prefs.edit().putInt("max_width", 94).commit()
+                prefs.edit().putInt("max_width", 94).apply()
                 val replyIntent = PendingIntent.getBroadcast(context, 0, Intent("test.reply").setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
                 val action = Notification.Action.Builder(null, "Reply", replyIntent)
                     .addRemoteInput(RemoteInput.Builder("reply").setLabel("Reply").build()).build()

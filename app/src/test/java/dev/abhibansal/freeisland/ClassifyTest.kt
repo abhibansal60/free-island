@@ -3,6 +3,7 @@ package dev.abhibansal.freeisland
 import android.app.Notification
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClassifyTest {
@@ -104,5 +105,21 @@ class ClassifyTest {
         // Apps overshoot or go negative; Android's bar clamps, so does the badge.
         assertEquals("100%", percent(130, 100))
         assertEquals("0%", percent(-5, 100))
+    }
+
+    @Test fun `percent always rounds down and clamps even at integer limits`() {
+        val bounds = listOf(Int.MIN_VALUE, -101, -1, 0, 1, 99, 100, 101, 25_200_000, 43_200_000, Int.MAX_VALUE - 1, Int.MAX_VALUE)
+        for (max in bounds) for (progress in bounds) {
+            val badge = percent(progress, max)
+            if (max <= 0) {
+                assertNull(badge)
+            } else {
+                val label = "progress=$progress max=$max badge=$badge"
+                val shown = requireNotNull(badge).removeSuffix("%").toLong()
+                val numerator = 100L * progress.coerceIn(0, max)
+                assertTrue(label, badge.endsWith('%') && shown in 0..100)
+                assertTrue(label, shown * max <= numerator && numerator < (shown + 1) * max)
+            }
+        }
     }
 }

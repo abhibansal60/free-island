@@ -13,15 +13,21 @@ import android.os.Parcel
 /** Uses real framework notifications without UiAutomation, which would suppress the island's service. */
 class IslandChecks : Instrumentation() {
     private var readinessOnly = false
+    private var benchmarkSamples: String? = null
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         readinessOnly = arguments?.getString("readiness") != null
+        benchmarkSamples = arguments?.getString("benchmark")
         start()
     }
 
     override fun onStart() {
         try {
+            benchmarkSamples?.let { samples ->
+                val csv = IslandBenchmark(this).run(samples.toInt())
+                return finish(Activity.RESULT_OK, Bundle().apply { putString("benchmark_csv", csv) })
+            }
             if (readinessOnly) {
                 runReadinessChecks(this)
                 runLivePreferenceChecks(this)
@@ -100,14 +106,24 @@ class IslandChecks : Instrumentation() {
             runDispatchChecks(targetContext)
             runRefusedWindowChecks(this)
             val host = startActivitySync(android.content.Intent(targetContext, UxTestActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            var uxFailure: Throwable? = null
-            runOnMainSync { uxFailure = runCatching { runUxChecks(host); runBubbleChecks(host) }.exceptionOrNull() }
-            if (uxFailure == null) runBorderChecks(this, host)
-            runOnMainSync { host.finish() }
-            uxFailure?.let { throw it }
+            try {
+                waitForIdleSync()
+                runUxChecks(this, host)
+                checkOnMain { runBubbleChecks(host) }
+                runBorderChecks(this, host)
+            } finally {
+                runOnMainSync { host.finish() }
+            }
             finish(Activity.RESULT_OK, Bundle().apply { putString("checks", "passed: UPI QR image round trip, dispatch outcome, refused window, sender, avatar, group, self replies, attachment, URI fallback, malformed extras, bounded cards, large text, touch targets, accessibility, reply privacy, side bubble, border drawing and lifecycle") })
         } catch (failure: Throwable) {
             finish(Activity.RESULT_CANCELED, Bundle().apply { putString("error", failure.stackTraceToString()) })
         }
     }
+}
+
+/** Return check failures to the instrumentation thread, where the runner reports them. */
+internal fun Instrumentation.checkOnMain(block: () -> Unit) {
+    var failure: Throwable? = null
+    runOnMainSync { failure = runCatching(block).exceptionOrNull() }
+    failure?.let { throw it }
 }

@@ -23,8 +23,8 @@ android {
         minSdk = 34
         targetSdk = 36
         testInstrumentationRunner = "dev.abhibansal.freeisland.IslandChecks"
-        versionCode = 7
-        versionName = "1.3.2"
+        versionCode = 8
+        versionName = "1.3.3"
     }
     signingConfigs {
         if (keystoreProps != null) create("upload") {

@@ -139,20 +139,21 @@ shown=0; for _ in $(seq 1 20); do sleep 1; if hidden; then shown=0; else shown=$
 crashes=$(adb logcat -d -b crash 2>/dev/null | grep -c "Process: $FI" || true)
 [ "$crashes" = 0 ] && ok "no crashes in logcat" || { bad "$crashes crash(es) in logcat"; adb logcat -d -b crash | grep -A15 "Process: $FI" | head -40; }
 
-# The setup screen against the real services. am instrument restarts the app, after which Android lists the island
-# as crashed and won't bind it, so switch it off and on once the new process is up, and again after the check ends.
-toggle_island() {
-  adb shell settings delete secure enabled_accessibility_services >/dev/null; sleep 2
+# Start instrumentation with the island off, then bind it once the new process is up. Restarting it after the
+# readiness checks have already started can rebind the listener the test just asked Android to disconnect.
+enable_island() {
   adb shell settings put secure enabled_accessibility_services $FI/$FI.IslandService
 }
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null || true
+adb shell settings delete secure enabled_accessibility_services >/dev/null
 readiness=$(mktemp); old_pid=$(adb shell pidof $FI || true)
 adb shell am instrument -w -e readiness 1 $FI.test/$FI.IslandChecks >"$readiness" 2>&1 &
 for _ in $(seq 1 30); do pid=$(adb shell pidof $FI || true); [ -n "$pid" ] && [ "$pid" != "$old_pid" ] && break; sleep 1; done
-toggle_island
+enable_island
 wait $! || true
 grep -q 'INSTRUMENTATION_CODE: -1' "$readiness" && ok "setup status follows the services" || { bad "setup status"; tail -8 "$readiness"; }
-toggle_island
+adb shell settings delete secure enabled_accessibility_services >/dev/null; sleep 2
+enable_island
 
 echo
 [ "$fails" = 0 ] && { echo "Smoke test passed"; exit 0; } || { echo "Smoke test: $fails failure(s)"; exit 1; }

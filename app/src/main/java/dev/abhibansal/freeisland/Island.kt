@@ -66,12 +66,14 @@ sealed interface Event {
  * No Android calls: the service turns system callbacks into events and draws the state.
  */
 class Island(private val settings: () -> IslandSettings, private val now: () -> Long, private val self: String) {
+    private enum class Card { LIVE, MUSIC, SHORTCUTS }
+
     private val ongoing = LinkedHashMap<String, Live>()
     private var popup: Live? = null
     private var popupUntil = 0L
     private var selected: String? = null
-    private var expanded = false
-    private var shortcutsOpen = false
+    private var card: Card? = null
+    private val expanded get() = card != null
     /** Notifications not yet seen; the newest one the lock state allows colours the dot. */
     private val unread = LinkedHashMap<String, Live>()
     private var blocked = false
@@ -92,10 +94,9 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
                 if (fresh && !locked && !blocked && !expanded && current()?.key == event.live.key) arrival++
             }
             is Event.Removed -> {
-                val shownOnCard = if (expanded && !shortcutsOpen) current()?.key else null
-                ongoing.remove(event.key)
+                val shownOnCard = if (expanded && card != Card.SHORTCUTS) current()?.key else null
+                removeOngoing(event.key)
                 unread.remove(event.key)
-                if (selected == event.key) selected = null
                 if (popup?.key == event.key) popup = null
                 // A card whose item ended (call hung up elsewhere, alarm stopped) closes. It must not turn into
                 // whatever else is ongoing (a paused song).
@@ -103,12 +104,11 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
             }
             is Event.Media -> {
                 lastMedia = event.live
-                val showing = MEDIA_KEY in ongoing
                 when {
-                    event.live == null -> { ongoing.remove(MEDIA_KEY); pausedUntil = 0 }
+                    event.live == null -> removeOngoing(MEDIA_KEY)
                     event.show -> { ongoing[MEDIA_KEY] = event.live; pausedUntil = 0 }
                     // Pausing keeps the song in reach for a while, so play is one tap away.
-                    showing -> { ongoing[MEDIA_KEY] = event.live; if (pausedUntil == 0L) pausedUntil = now() + PAUSED_MS }
+                    MEDIA_KEY in ongoing -> { ongoing[MEDIA_KEY] = event.live; if (pausedUntil == 0L) pausedUntil = now() + PAUSED_MS }
                 }
             }
             is Event.Locked -> locked = event.on
@@ -125,16 +125,19 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
                 unread.remove(event.live.key)
                 collapse()
             }
-            Event.Shortcuts -> { shortcutsOpen = true; expanded = true }
-            Event.Music -> if (lastMedia?.let(::visible) == true) { shortcutsOpen = false; expanded = true }
+            Event.Shortcuts -> card = Card.SHORTCUTS
+            Event.Music -> if (lastMedia?.let(::visible) == true && current()?.let(::ringsOnIsland) != true) {
+                card = Card.MUSIC
+                popup = null
+            }
             Event.Tick -> {
                 if (!expanded && popup != null && now() >= popupUntil) popup = null
-                if (pausedUntil != 0L && now() >= pausedUntil) { ongoing.remove(MEDIA_KEY); pausedUntil = 0 }
+                if (pausedUntil != 0L && now() >= pausedUntil) removeOngoing(MEDIA_KEY)
             }
         }
         // A card with nothing left to show closes, whatever emptied it (an item ended, or became an Android chip
         // as an outgoing call does). Left open it would fall back to the shortcuts menu.
-        if (expanded && !shortcutsOpen && current() == null) collapse()
+        if (expanded && card != Card.SHORTCUTS && current() == null) collapse()
     }
 
     /**
@@ -157,7 +160,8 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
     fun wakeAt(): Long? = listOfNotNull(popupUntil.takeIf { popup != null && !expanded }, pausedUntil.takeIf { it != 0L }).minOrNull()
 
     fun state(): IslandState {
-        val live = current()?.takeIf(::visible)?.let { if (locked) it.onLockscreen() else it }
+        val list = ordered()
+        val live = current(list.firstOrNull())?.let { if (locked) it.onLockscreen() else it }
         val led = if (settings().led) unread.values.lastOrNull(::visible)?.let { if (locked && it.lockscreen == Lockscreen.REDACT) WHITE else it.accent ?: WHITE } else null
         val mode = when {
             blocked -> Mode.HIDDEN
@@ -166,7 +170,6 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
             settings().showIdle || led != null -> Mode.IDLE
             else -> Mode.HIDDEN
         }
-        val list = ordered()
         val index = list.indexOfFirst { it.key == live?.key }
         val chip = ongoing.values.any { it.promoted && visible(it) }
         // Only beside a Capsule showing an ongoing Live: a Popup is passing through, and the space right of the
@@ -189,17 +192,17 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
     private fun post(live: Live) {
         if (live.kind.popup) {
             // A finished download or ended ride comes back as a plain notification under the same key.
-            ongoing.remove(live.key)
+            removeOngoing(live.key)
             popup = live
             popupUntil = now() + settings().popupMs
             if (live.kind == Kind.NOTIF) {
                 unread[live.key] = live
                 // A card opened under a block would never expire and would open, stale, when the block ends.
-                if (settings().popupExpanded && visible(live) && !blocked) expanded = true
+                if (!expanded && settings().popupExpanded && visible(live) && !blocked) card = Card.LIVE
             }
             return
         }
-        val shownOnCard = expanded && !shortcutsOpen && current()?.key == live.key
+        val shownOnCard = expanded && card != Card.SHORTCUTS && current()?.key == live.key
         // A queued download can become ongoing under its original notification key.
         if (popup?.key == live.key) {
             if (shownOnCard) collapse()
@@ -210,20 +213,28 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
         // An item Android shows as a chip is off the island (ADR 0007): it never opens the card, and a card showing
         // it closes. Left open, the card would fall back to the last song.
         if (live.promoted) { if (shownOnCard) collapse(); return }
-        if (live.kind == Kind.ALARM && before == null) { expanded = true; selected = live.key; popup = null }
-        if (live.kind == Kind.CALL) {
-            val ringing = live.chronoBase == 0L
-            // A ringing call opens straight to answer / decline, unless Android's own call banner already does;
-            // once answered it shrinks to the timer.
-            if (ringing && before == null && !live.banner) { expanded = true; selected = live.key; popup = null }
-            if (!ringing && before?.chronoBase == 0L) expanded = false
+        if (before == null && ringsOnIsland(live) && visible(live)) {
+            card = Card.LIVE
+            selected = live.key
+            popup = null
         }
+        if (shownOnCard && live.kind == Kind.CALL && live.chronoBase != 0L && before?.chronoBase == 0L) card = null
+    }
+
+    private fun ringsOnIsland(live: Live) = live.kind == Kind.ALARM ||
+        live.kind == Kind.CALL && live.chronoBase == 0L && !live.banner
+
+    private fun removeOngoing(key: String) {
+        ongoing.remove(key)
+        if (selected == key) selected = null
+        if (key == MEDIA_KEY) pausedUntil = 0
     }
 
     private fun expand() {
         unread.clear()
-        if (current() == null) shortcutsOpen = true
-        expanded = true
+        val live = current()
+        if (live == null) card = Card.SHORTCUTS
+        else if (!expanded) card = if (live.kind == Kind.MEDIA) Card.MUSIC else Card.LIVE
     }
 
     private fun swipe(dx: Int, dy: Int) {
@@ -234,31 +245,42 @@ class Island(private val settings: () -> IslandSettings, private val now: () -> 
                 popup = null
                 val list = ordered()
                 if (list.size < 2) return
-                val i = list.indexOfFirst { it.key == current()?.key }.coerceAtLeast(0)
+                val key = current(list.first())?.key
+                val i = list.indexOfFirst { it.key == key }.coerceAtLeast(0)
                 selected = list[(i + (if (dx > 0) -1 else 1) + list.size) % list.size].key
+                if (card == Card.MUSIC) card = Card.LIVE
             }
         }
     }
 
     private fun collapse() {
         if (expanded) popup = null
-        expanded = false
-        shortcutsOpen = false
+        card = null
     }
 
     private fun visible(l: Live) =
         !locked || l.lockscreen != Lockscreen.HIDE && (l.kind != Kind.MEDIA || settings().musicOnLock)
 
     /** Items Android already shows as a status bar chip stay off the island (ADR 0007). */
-    private fun ordered() = ongoing.values.filter { visible(it) && !it.promoted }.sortedByDescending { it.kind.priority }
+    private fun eligible(live: Live) = !live.promoted && visible(live)
 
-    private fun current(): Live? {
-        val top = ordered().firstOrNull()
+    private fun ordered() = ongoing.values.filter(::eligible).sortedByDescending { it.kind.priority }
+
+    private fun topOngoing(): Live? {
+        var top: Live? = null
+        for (live in ongoing.values) {
+            if ((top == null || live.kind.priority > top.kind.priority) && eligible(live)) top = live
+        }
+        return top
+    }
+
+    private fun current(top: Live? = topOngoing()): Live? {
         // A popup shows unless something more urgent (a call) is going on.
         popup?.takeIf(::visible)?.let { p -> if (top == null || top.kind.priority <= p.kind.priority) return p }
-        if (shortcutsOpen) return null
-        selected?.let { k -> ongoing[k]?.takeIf { visible(it) && !it.promoted }?.let { return it } }
-        return top ?: if (expanded) lastMedia else null
+        if (card == Card.SHORTCUTS) return null
+        if (card == Card.MUSIC) return lastMedia?.takeIf(::visible)
+        selected?.let { k -> ongoing[k]?.takeIf(::eligible)?.let { return it } }
+        return top ?: lastMedia?.takeIf { expanded && visible(it) }
     }
 
     companion object {

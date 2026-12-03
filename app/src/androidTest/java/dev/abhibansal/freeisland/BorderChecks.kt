@@ -10,11 +10,6 @@ import android.widget.FrameLayout
 
 /** Real renderer and animator checks, run both with system animations on and off by the smoke workflow. */
 internal fun runBorderChecks(instrumentation: Instrumentation, host: Activity) {
-    fun main(block: () -> Unit) {
-        var failure: Throwable? = null
-        instrumentation.runOnMainSync { failure = runCatching(block).exceptionOrNull() }
-        failure?.let { throw it }
-    }
     val prefs = Prefs(host)
     val oldBorder = prefs.sp.getString("border", null)
     val oldOutline = prefs.sp.getBoolean("outline", false)
@@ -24,7 +19,7 @@ internal fun runBorderChecks(instrumentation: Instrumentation, host: Activity) {
     val state = IslandState(Mode.COMPACT, live, arrival = 1)
     fun animator() = IslandDecoration::class.java.getDeclaredField("trace").apply { isAccessible = true }.get(decoration) as ValueAnimator?
     try {
-        main {
+        instrumentation.checkOnMain {
             prefs.sp.edit().remove("border").putBoolean("outline", true).commit()
             check(prefs.border == "outline") { "legacy outline preference lost" }
             prefs.sp.edit().putBoolean("outline", false).commit()
@@ -55,7 +50,7 @@ internal fun runBorderChecks(instrumentation: Instrumentation, host: Activity) {
             bitmap.recycle()
         }
         android.os.SystemClock.sleep(900)
-        main {
+        instrumentation.checkOnMain {
             check(animator()?.isRunning != true) { "border animation outlived its 600ms budget" }
             view.render(state)
             check(animator()?.isRunning != true) { "refresh replayed arrival" }
@@ -67,7 +62,7 @@ internal fun runBorderChecks(instrumentation: Instrumentation, host: Activity) {
             check(animator()?.isRunning != true) { "detached border retained animator" }
         }
     } finally {
-        main {
+        instrumentation.checkOnMain {
             host.setContentView(FrameLayout(host))
             prefs.sp.edit().putBoolean("outline", oldOutline).apply {
                 if (oldBorder == null) remove("border") else putString("border", oldBorder)

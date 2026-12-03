@@ -3,6 +3,7 @@ package dev.abhibansal.freeisland
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 
@@ -38,9 +39,10 @@ class SettingsFileTest {
     }
 
     /** A setting added to the screen without a load rule would be saved and then silently dropped. */
-    @Test fun `every setting on the screen loads at both ends of its range`() {
+    @Test fun `every setting on the screen accepts its own type and rejects other types or out of range values`() {
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File("src/main/res/xml/prefs.xml")).getElementsByTagName("*")
+        val types = listOf(true, 1, "text", setOf("com.example.notes"))
         var checked = 0
         for (i in 0 until nodes.length) {
             val node = nodes.item(i) as Element
@@ -55,7 +57,11 @@ class SettingsFileTest {
                 assertEquals("$key=$v", mapOf(key to v), readSettings(writeSettings(mapOf(key to v))))
                 checked++
             }
+            val exemplar = values.first()
+            val invalid = types.filter { it.javaClass != exemplar.javaClass } +
+                if (exemplar is Int) listOf(exemplar - 1, values.last() as Int + 1) else emptyList()
+            for (v in invalid) assertTrue("$key accepted $v", readSettings(writeSettings(mapOf(key to v))).isEmpty())
         }
-        assert(checked > 40) { "read only $checked values from prefs.xml" }
+        assertTrue("read only $checked values from prefs.xml", checked > 40)
     }
 }

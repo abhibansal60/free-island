@@ -1,5 +1,5 @@
 {
-  "apk_max_bytes": 2815612,
+  "apk_max_bytes": 2816548,
   "permissions": [
     "android.permission.BLUETOOTH_CONNECT",
     "android.permission.DETECT_SCREEN_RECORDING",
