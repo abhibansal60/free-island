@@ -2,7 +2,7 @@ name: check
 on:
   pull_request:
   push:
-    branches: [main, play-store-ready]
+    branches: [main]
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
@@ -22,6 +22,11 @@ jobs:
       # Same command agents run locally (see AGENTS.md).
       - run: gradle --console=plain testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - run: gradle --console=plain -p tools/poster assembleDebug
+      # Performance budget (docs/budget.md): release APK size and permissions only ratchet by an edit to limits.json.
+      - run: |
+          python tools/budget/test_check.py
+          gradle --console=plain assembleRelease
+          python tools/budget/check.py app/build/outputs/apk/release/app-release.apk
       # Build once. The smoke job installs these exact APKs instead of compiling again.
       - uses: actions/upload-artifact@v4
         with:

@@ -2,12 +2,6 @@
 
 An island around the camera for Android 14 and later, built on a Pixel 11 Pro XL. Free, no ads, no account, no network permission. Written from scratch; no code from any other island app.
 
-## Source snapshot
-
-This is the public MIT source snapshot for Free Island 1.3.1 (versionCode 6). Development history is kept separately.
-
-Install from [Google Play](https://play.google.com/store/apps/details?id=dev.abhibansal.freeisland). Source snapshots are refreshed for releases.
-
 ## Start here: paste this to your agent
 
 ```text

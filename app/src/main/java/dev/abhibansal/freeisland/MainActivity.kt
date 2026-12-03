@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -38,6 +39,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private companion object { const val REPORT_TO = "townlabshq@gmail.com" }
+
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             val prefs = Prefs(requireContext())
@@ -49,6 +52,7 @@ class MainActivity : AppCompatActivity() {
             }
             click("help_gone") { explain(R.string.help_gone_title, R.string.help_gone) }
             click("help_bank") { explain(R.string.help_bank_title, R.string.help_bank) }
+            click("report") { reportProblem() }
             click("perm_notif") {
                 // Access is granted but Android dropped the listener: ask for it back instead of sending the user
                 // to grant it again.
@@ -185,6 +189,24 @@ class MainActivity : AppCompatActivity() {
 
         private fun click(key: String, block: () -> Unit) {
             findPreference<Preference>(key)?.setOnPreferenceClickListener { block(); true }
+        }
+
+        /** Opens a prefilled draft in the user's own email app; what happens to it from there is theirs. */
+        private fun reportProblem() {
+            val ctx = requireContext()
+            val version = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            val subject = "Free Island $version: problem"
+            val body = "What happened:\n\n\n---\nFree Island $version\n" +
+                "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n${Build.MANUFACTURER} ${Build.MODEL}\n"
+            val draft = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$REPORT_TO?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}"))
+                .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+            if (runCatching { startActivity(draft) }.isSuccess) return
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle("Report a problem")
+                .setMessage("No email app was found. Write to $REPORT_TO")
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+                .findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
         }
 
         private fun advancedProtection() = Build.VERSION.SDK_INT >= 36 && runCatching {

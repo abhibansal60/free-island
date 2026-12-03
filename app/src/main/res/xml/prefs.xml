@@ -14,6 +14,7 @@
     <PreferenceCategory app:title="Help">
         <Preference app:key="help_gone" app:title="The island disappeared" app:summary="Android can switch it off after an update or to save battery" />
         <Preference app:key="help_bank" app:title="A banking app won't open" app:summary="Some banking apps refuse to run while an accessibility service is on" />
+        <Preference app:key="report" app:title="Report a problem" app:summary="Opens your email app with the app version, Android version and phone model filled in" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Position and size">

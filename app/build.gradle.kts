@@ -23,8 +23,8 @@ android {
         minSdk = 34
         targetSdk = 36
         testInstrumentationRunner = "dev.abhibansal.freeisland.IslandChecks"
-        versionCode = 6
-        versionName = "1.3.1"
+        versionCode = 7
+        versionName = "1.3.2"
     }
     signingConfigs {
         if (keystoreProps != null) create("upload") {
@@ -36,6 +36,8 @@ android {
     }
     buildTypes {
         release {
+            // The git revision AGP embeds would change the APK size with the checkout, and the size limit is exact.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
